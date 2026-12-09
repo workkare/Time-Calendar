@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ตารางเวลาว่าง</title>
+<meta name="description" content="ปฏิทินให้ครูและนักเรียนลงเวลาว่าง และให้ครูเปิดรอบนัดให้นักเรียนจอง">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@500;600&family=Noto+Sans+Thai:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday school tool, calm and clean
+   IDEA a tidy planner app: white cards floating on pale sky, month tiles that lift when someone is free
+   PICTURE the month calendar of rounded tiles with coloured dots, and the selected day's hour list beside it
+   COLOUR AND TYPE pale sky ground, white cards, teacher violet #7b5cff, student teal #22b8a7, match amber #f4b63f; Prompt + Noto Sans Thai
+   LAYOUT laptop: calendar left, day hours right, me card and best times around them; phone: me, calendar, day, best */
+:root{color-scheme:light;--bg:light-dark(#ffffff,#0f1320);--card:light-dark(#ffffff,#181d2c);--bd:light-dark(#e8eaf0,#262c41);--ink:light-dark(#1f2340,#eceefa);--mute:light-dark(#8a90a8,#8c93ad);--tile:light-dark(#f5f6f9,#20263a);--line:light-dark(#eceff5,#262c41);--t:light-dark(#6a48f0,#8f78ff);--s:light-dark(#22b8a7,#3fd6c4);--sd:light-dark(#0c7469,#6fe3d5);--hi:#f4b63f;--sh:light-dark(0 6px 24px rgba(60,80,140,.09),0 6px 24px rgba(0,0,0,.35))}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "Noto Sans Thai",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Prompt,"Noto Sans Thai",sans-serif;font-weight:600;line-height:1.15;margin:0}
+h1{font-size:clamp(28px,3.6vw,36px)}
+h2{font-size:18px}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--t);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:clamp(18px,3vw,36px) max(4vw,16px)}
+.app{display:grid;gap:22px}
+@media(min-width:960px){.app{grid-template-columns:minmax(0,1fr) 340px}}
+.card{background:var(--card);border-radius:20px;border:1px solid var(--bd);padding:clamp(16px,2vw,24px)}
+.head{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between;margin-bottom:18px}
+.sub{color:var(--mute);margin:4px 0 0}
+.status{font-size:13px;color:var(--mute);display:flex;align-items:center;gap:6px;white-space:nowrap}
+.status i{width:8px;height:8px;border-radius:50%;background:var(--mute)}
+.status.ok i{background:var(--s)}
+/* me card */
+.me{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:center;margin-bottom:22px}
+.av{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;font:600 20px Prompt,sans-serif;color:#fff;background:var(--s);flex:none}
+.av.t{background:var(--t)}
+.me .nm{flex:1 1 220px;display:grid;gap:4px}
+.me label{font-size:13px;color:var(--mute)}
+.me input{height:44px;border:0;border-radius:12px;background:var(--tile);padding:0 14px;font-size:16px;width:100%}
+.pill{display:inline-flex;background:var(--tile);border-radius:12px;padding:4px;gap:4px}
+.pill button{border:0;background:none;border-radius:9px;min-height:36px;padding:0 14px;color:var(--mute);font-weight:500;white-space:nowrap}
+.pill button.on{background:var(--card);color:var(--ink);box-shadow:0 2px 8px rgba(40,50,90,.12)}
+/* calendar */
+.calh{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.mnav{display:flex;align-items:center;gap:6px}
+.ib{width:36px;height:36px;border-radius:10px;border:0;background:var(--tile);font-size:18px;line-height:1}
+.ib:hover{background:color-mix(in srgb,var(--t) 14%,var(--tile))}
+.today{color:var(--t);font-weight:600;font-size:14px;border:0;background:none;padding:6px 0}
+.dow,.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:clamp(5px,1vw,12px)}
+.dow{font-size:12px;color:var(--mute);padding-bottom:10px;margin-bottom:12px;border-bottom:1px solid var(--line);text-align:left}
+.dow span{padding-left:4px}
+.tl{min-height:118px;border:0;border-radius:12px;background:var(--tile);text-align:left;padding:8px 6px;display:flex;flex-direction:column;justify-content:flex-start;gap:4px;transition:transform .15s,box-shadow .15s;position:relative;color:var(--mute)}
+.tl .d{padding:0 2px 2px}
+.chip{display:block;font-size:12px;font-weight:600;line-height:1.5;border-radius:7px;padding:2px 7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:1.5px solid transparent}
+.chip small{display:block;font-size:11px;font-weight:500;opacity:.85;overflow:hidden;text-overflow:ellipsis}
+.chip.t{background:var(--t);color:#fff}
+.chip.s{background:color-mix(in srgb,var(--s) 13%,transparent);border-color:color-mix(in srgb,var(--s) 55%,transparent);color:var(--sd)}
+.chip.mine{box-shadow:0 0 0 2px var(--card),0 0 0 3.5px var(--ink)}
+.more{font-size:11px;color:var(--mute);padding:0 3px;white-space:nowrap}
+.tl:hover{transform:translateY(-2px)}
+.tl .d{font-size:13px;font-weight:500}
+.tl.has{background:var(--card);box-shadow:inset 0 0 0 1px var(--bd),0 4px 14px rgba(60,80,140,.07);color:var(--ink)}
+.tl.has .d{font-weight:600}
+.tl.now .d{color:var(--t)}
+.tl.sel{box-shadow:0 0 0 2px var(--t),var(--sh);background:var(--card)}
+.tl.pad{visibility:hidden}
+.tl .dots{display:flex;gap:4px}
+.tl .dots i{width:7px;height:7px;border-radius:50%}
+.tl .c{font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tl.match::after{content:"";position:absolute;top:8px;right:8px;width:8px;height:8px;border-radius:50%;background:var(--hi)}
+@media(max-width:640px){.tl{min-height:84px;padding:5px 4px;gap:3px}.tl .d{font-size:12px}.chip{font-size:0;height:7px;padding:0;border-radius:4px;border-width:1px}.chip.mine{box-shadow:none}.more{font-size:10px;padding:0}}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin-top:16px}
+.legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
+/* day panel */
+.side{display:grid;gap:22px;align-content:start}
+@media(min-width:960px){.side{position:sticky;top:20px}}
+.dayh{display:flex;justify-content:space-between;align-items:start;gap:10px;margin-bottom:12px}
+.hours{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.hr{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 8px 8px 10px;border-radius:14px;background:var(--tile)}
+.hr.match{background:color-mix(in srgb,var(--hi) 16%,var(--tile))}
+.hr .tm{font-weight:600;font-size:14px;font-variant-numeric:tabular-nums}
+.hr .who{font-size:13px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hr .cn{display:flex;gap:10px;font-size:13px;font-weight:600}
+.cn .a{color:var(--t)}.cn .b{color:var(--s)}
+.tg{min-height:36px;border:0;border-radius:10px;padding:0 12px;background:var(--card);color:var(--mute);font-size:13px;font-weight:500;white-space:nowrap;box-shadow:0 1px 4px rgba(40,50,90,.08)}
+.tg.on{background:var(--t);color:#fff}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.lnk{border:0;background:none;color:var(--t);font-weight:500;font-size:14px;padding:6px 0}
+/* best list */
+.best{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:10px}
+.bi{width:100%;text-align:left;border:1px solid var(--bd);background:var(--card);border-radius:14px;padding:12px 14px;display:grid;gap:6px}
+.bi:hover{transform:translateY(-1px)}
+.bi b{font-family:Prompt,sans-serif;font-weight:500;display:flex;align-items:center;gap:8px}
+.bi b i{width:8px;height:8px;border-radius:50%;background:var(--hi)}
+.bi span{font-size:12px;color:var(--mute);display:flex;gap:14px}
+.empty{background:var(--tile);border-radius:14px;padding:14px;color:var(--mute);font-size:14px}
+.ppl{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:14px}
+.ppl li{display:flex;align-items:center;gap:8px}
+.ppl i{width:8px;height:8px;border-radius:50%;flex:none}
+.chip.k{background:var(--hi);color:#3b2a00}
+.lab{font-size:15px;margin:18px 0 6px}
+.ss{display:grid;gap:10px;margin-bottom:6px}
+.ssh{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.sc{border-radius:14px;padding:12px 14px;background:color-mix(in srgb,var(--hi) 14%,var(--card));border:1.5px solid color-mix(in srgb,var(--hi) 55%,transparent);display:grid;gap:5px}
+.sc.booked{border-color:var(--t);background:color-mix(in srgb,var(--t) 7%,var(--card))}
+.sct{display:flex;justify-content:space-between;gap:10px;align-items:baseline;flex-wrap:wrap}
+.sct b{font-family:Prompt,sans-serif;font-weight:600;font-size:16px}
+.sct .tm{font-size:13px;font-weight:600;white-space:nowrap}
+.scm{font-size:13px;color:var(--mute)}
+.who2{overflow-wrap:anywhere}
+.seat{height:6px;border-radius:3px;background:var(--tile);overflow:hidden}
+.seat span{display:block;height:100%;background:var(--t);border-radius:3px}
+.scb{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+.sb{min-height:40px;border:0;border-radius:10px;padding:0 16px;background:var(--t);color:#fff;font-weight:600;font-size:14px}
+.sb.ghost{background:var(--card);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line)}
+.sb:disabled{background:var(--tile);color:var(--mute);cursor:not-allowed}
+.sf{display:grid;gap:10px;padding:14px;border-radius:14px;background:var(--tile)}
+.sf label{display:grid;gap:4px;font-size:13px;color:var(--mute)}
+.sf input,.sf select{height:42px;border:0;border-radius:10px;background:var(--card);padding:0 12px;font-size:16px;color:var(--ink);width:100%}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.err{margin:0;color:#d4394b;font-size:13px;min-height:0}
+.err:empty{display:none}
+[hidden]{display:none!important}
+.login{max-width:440px;margin:40px auto;display:grid;gap:12px;justify-items:start}
+.badge{display:inline-flex;align-items:center;min-height:34px;padding:0 14px;border-radius:999px;font-weight:600;font-size:14px;white-space:nowrap;background:color-mix(in srgb,var(--s) 14%,var(--card));color:var(--sd)}
+.badge.t{background:var(--t);color:#fff}
+.adm{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.adm li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 8px 8px 14px;border-radius:12px;background:var(--tile)}
+.adm .nmx{display:flex;align-items:center;gap:10px;min-width:0}
+.adm .nmx span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.adm .dot{width:10px;height:10px;border-radius:50%;flex:none}
+@media(prefers-reduced-motion:reduce){.tl,.bi{transition:none}.tl:hover,.bi:hover{transform:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <div>
+      <h1>ตารางเวลาว่าง</h1>
+      <p class="sub">ครูและนักเรียนลงเวลาว่าง เพื่อหาช่วงที่นัดกันได้</p>
+    </div>
+    <span class="status" id="st"><i></i><span>กำลังเชื่อมต่อ…</span></span>
+  </div>
+
+  <section class="card login" id="login" hidden>
+    <h2>เข้าสู่ระบบ</h2>
+    <p class="muted" id="loginMsg">ใช้บัญชี Google ที่ได้รับอนุญาตเพื่อดูและลงเวลาว่าง</p>
+    <button class="sb" id="signin" style="min-height:48px;padding:0 22px">เข้าสู่ระบบด้วย Google</button>
+  </section>
+
+  <div class="app" id="app">
+    <main>
+      <section class="card me" aria-label="ข้อมูลของฉัน">
+        <div class="av" id="av">?</div>
+        <div class="nm">
+          <label for="nick">ชื่อที่แสดง</label>
+          <input id="nick" maxlength="40" placeholder="เช่น ครูสมศรี หรือ ต้น ม.5/2">
+        </div>
+        <div class="pill" role="group" aria-label="ฉันเป็น" id="rolePill" hidden>
+          <button id="rT">ครู</button>
+          <button id="rS" class="on">นักเรียน</button>
+        </div>
+        <span class="badge" id="badge">กำลังโหลด…</span>
+        <button class="lnk" id="out" hidden style="color:var(--mute)">ออกจากระบบ</button>
+      </section>
+
+      <section class="card" id="admin" hidden style="margin-bottom:22px">
+        <div class="ssh"><h2>รายชื่อครู</h2><span class="muted">ส่วนนี้เห็นเฉพาะผู้ดูแล</span></div>
+        <p class="muted" style="margin:6px 0 12px">กด “ตั้งเป็นครู” ให้คนที่เป็นครู เฉพาะครูในรายชื่อเปิดรอบนัดได้ คนอื่นจะเป็นนักเรียนโดยอัตโนมัติ ชื่อจะขึ้นที่นี่หลังจากคนนั้นเข้าสู่ระบบครั้งแรก</p>
+        <ul class="adm" id="admList"></ul>
+      </section>
+
+      <section class="card" aria-label="ปฏิทิน">
+        <div class="calh">
+          <div class="mnav">
+            <button class="ib" id="prev" aria-label="เดือนก่อน">‹</button>
+            <h2 id="mon" style="min-width:9em;text-align:center"></h2>
+            <button class="ib" id="next" aria-label="เดือนถัดไป">›</button>
+          </div>
+          <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+            <div class="pill" role="group" aria-label="แสดง">
+              <button id="fA" class="on">ทุกคน</button>
+              <button id="fT">ครู</button>
+              <button id="fS">นักเรียน</button>
+            </div>
+            <button class="today" id="today"></button>
+          </div>
+        </div>
+        <div class="dow"><span>จ.</span><span>อ.</span><span>พ.</span><span>พฤ.</span><span>ศ.</span><span>ส.</span><span>อา.</span></div>
+        <div class="days" id="days"></div>
+        <div class="legend">
+          <span><i style="background:var(--t);width:22px;height:10px;border-radius:4px"></i>ครูว่าง</span>
+          <span><i style="background:color-mix(in srgb,var(--s) 13%,transparent);border:1.5px solid var(--s);width:22px;height:10px;border-radius:4px"></i>นักเรียนว่าง</span>
+          <span><i style="background:var(--hi);width:22px;height:10px;border-radius:4px"></i>รอบนัดที่เปิดให้จอง</span>
+          <span><i style="background:var(--hi)"></i>มีชั่วโมงที่ครูและนักเรียนว่างตรงกัน</span>
+        </div>
+      </section>
+    </main>
+
+    <aside class="side">
+      <section class="card" id="day" aria-label="รายชั่วโมง"></section>
+      <section>
+        <h2>รอบนัดที่จะถึง</h2>
+        <ul class="best" id="up"></ul>
+      </section>
+      <section>
+        <h2>ช่วงที่ว่างตรงกันในเดือนนี้</h2>
+        <ul class="best" id="best"></ul>
+      </section>
+    </aside>
+  </div>
+</div>
+
+<!-- ===== ตั้งค่าตรงนี้ (ดูวิธีใน README.md) ===== -->
+<script>
+window.FIREBASE_CONFIG = {
+  apiKey: "AIzaSyA9LPuLRJPmVbuI39C9XvbVQiDU43GRsJ0",
+  authDomain: "free-time-calendar-63025.firebaseapp.com",
+  projectId: "free-time-calendar-63025",
+  storageBucket: "free-time-calendar-63025.firebasestorage.app",
+  messagingSenderId: "518499149392",
+  appId: "1:518499149392:web:fc049b86a66b0d15bc9355",
+  measurementId: "G-SS1PPWTFET"
+};
+// อีเมลของผู้ดูแล ที่กดตั้ง/เอาออกจากครูได้ (ต้องตรงกับใน firestore.rules)
+window.ADMIN_EMAILS = [kkn.wrww@gmail.com"];
+</script>
+<!-- ============================================== -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+{
+const DAYF=['วันจันทร์','วันอังคาร','วันพุธ','วันพฤหัสบดี','วันศุกร์','วันเสาร์','วันอาทิตย์'];
+const DAYS=['จ.','อ.','พ.','พฤ.','ศ.','ส.','อา.'];
+const MONF=['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+const MON=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+const HOURS=[7,8,9,10,11,12,13,14,15,16,17,18,19];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const key=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse=k=>{const [y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d)};
+const now=new Date();
+let view=new Date(now.getFullYear(),now.getMonth(),1);
+let selDay=key(now),filter='all',openHour=null;
+let people={},names={};
+let me={id:null,role:'student',nick:'',slots:{},sessions:{},booked:{}};
+let formOpen=false,draft=null,delArm=null,pendingDay=false,SESS=[];
+let teachers={},online=false,isAdmin=false,tSaving=false;
+function applyRoles(){
+  if(!online)return;
+  for(const [id,p] of Object.entries(people))p.role=teachers[id]?'teacher':'student';
+  me.role=teachers[me.id]?'teacher':'student';
+}
+const myKey=()=>me.id||'me';
+function cleanSessions(o){
+  const r={};
+  if(!o||typeof o!=='object')return r;
+  for(const [k,v] of Object.entries(o)){
+    if(!v||typeof v!=='object'||typeof v.dk!=='string'||!/^\d{4}-\d\d-\d\d$/.test(v.dk))continue;
+    const s=+v.s,e=+v.e,cap=Math.floor(+v.cap);
+    if(!(s>=0&&e>s&&e<=24))continue;
+    r[String(k).slice(0,40)]={title:String(v.title||'รอบนัด').slice(0,60),dk:v.dk,s,e,place:String(v.place||'').slice(0,60),cap:cap>0?Math.min(cap,500):0,note:String(v.note||'').slice(0,200)};
+  }
+  return r;
+}
+function cleanBooked(o){const r={};if(o&&typeof o==='object')for(const [k,v] of Object.entries(o))if(v===true)r[String(k).slice(0,120)]=true;return r}
+function buildSessions(){
+  const all=everyone(),out=[];
+  for(const [tid,p] of Object.entries(all)){
+    if(p.role!=='teacher')continue;
+    for(const [sid,s] of Object.entries(p.sessions||{})){
+      const k=tid+':'+sid;
+      const bookers=Object.entries(all).filter(([id,q])=>id!==tid&&q.booked&&q.booked[k]).map(([id,q])=>[id,q]);
+      out.push({...s,tid,sid,k,teacher:nameOf(tid,p),bookers,mine:tid===myKey(),iBooked:!!me.booked[k]});
+    }
+  }
+  return out.sort((a,b)=>a.dk.localeCompare(b.dk)||a.s-b.s);
+}
+function isPast(s){const t=key(now);return s.dk<t||(s.dk===t&&s.s<=new Date().getHours())}
+const hhmm=h=>pad(h)+':00';
+let db=null,user=null,ref=null,dirty=false,saving=false,timer=null;
+
+function everyone(){const a={...people};a[myKey()]={role:me.role,nick:me.nick,slots:me.slots,sessions:me.sessions,booked:me.booked};return a}
+const nameOf=(id,p)=>(p.nick||'').trim()||names[id]||'ไม่ระบุชื่อ';
+const ok=p=>filter==='all'||p.role===filter;
+function freeAt(dk,h){
+  const t=[],s=[];
+  for(const [id,p] of Object.entries(everyone())){
+    const a=(p.slots||{})[dk];
+    if(Array.isArray(a)&&a.includes(h)&&ok(p))(p.role==='teacher'?t:s).push([id,p]);
+  }
+  return {t,s};
+}
+function dayInfo(dk){
+  let t=new Set(),s=new Set(),match=0;
+  for(const h of HOURS){const f=freeAt(dk,h);f.t.forEach(([i])=>t.add(i));f.s.forEach(([i])=>s.add(i));if(f.t.length&&f.s.length)match++}
+  return {t:t.size,s:s.size,match};
+}
+
+function ranges(hs){
+  const a=[...hs].sort((x,y)=>x-y),out=[];
+  for(const h of a){const l=out[out.length-1];if(l&&l[1]===h)l[1]=h+1;else out.push([h,h+1])}
+  return out.map(([x,y])=>x+'–'+y+' น.').join(', ');
+}
+function dayPeople(dk){
+  const out=[];
+  for(const [id,p] of Object.entries(everyone())){
+    const hs=(p.slots||{})[dk];
+    if(!Array.isArray(hs)||!hs.length||!ok(p))continue;
+    out.push({id,role:p.role,name:nameOf(id,p),range:ranges(hs),first:Math.min(...hs),mine:id===(me.id||'me')});
+  }
+  return out.sort((a,b)=>(a.role===b.role?0:a.role==='teacher'?-1:1)||a.first-b.first||a.name.localeCompare(b.name,'th'));
+}
+function renderCal(){
+  $('mon').textContent=MONF[view.getMonth()]+' '+(view.getFullYear()+543);
+  $('today').textContent='วันนี้, '+now.getDate()+' '+MON[now.getMonth()]+' '+(now.getFullYear()+543);
+  const first=(view.getDay()+6)%7,n=new Date(view.getFullYear(),view.getMonth()+1,0).getDate();
+  let h='';
+  for(let i=0;i<first;i++)h+='<span class="tl pad"></span>';
+  for(let d=1;d<=n;d++){
+    const dt=new Date(view.getFullYear(),view.getMonth(),d),dk=key(dt),inf=dayInfo(dk),ps=dayPeople(dk),tot=ps.length+SESS.filter(s=>s.dk===dk).length;
+    const cls=['tl',tot?'has':'',dk===key(now)?'now':'',dk===selDay?'sel':'',inf.match&&filter==='all'?'match':''].join(' ');
+    const ss=SESS.filter(s=>s.dk===dk);
+    const MAX=Math.max(1,4-ss.length),shown=ps.slice(0,MAX),rest=ps.slice(MAX);
+    const rt=rest.filter(p=>p.role==='teacher').length,rs=rest.length-rt;
+    const chips=ss.map(s=>`<span class="chip k${s.iBooked?' mine':''}" title="${esc(s.title+' '+hhmm(s.s)+' · '+s.teacher)}">${esc(s.title)}<small>${hhmm(s.s)} · ${s.cap?s.bookers.length+'/'+s.cap:s.bookers.length+' คน'}</small></span>`).join('')+shown.map(p=>`<span class="chip ${p.role==='teacher'?'t':'s'}${p.mine?' mine':''}" title="${esc(p.name+' '+p.range)}">${esc(p.name)}<small>${esc(p.range)}</small></span>`).join('')
+      +(rest.length?`<span class="more">${[rt?'ครู +'+rt:'',rs?'นักเรียน +'+rs:''].filter(Boolean).join(' · ')}</span>`:'');
+    h+=`<button class="${cls}" data-k="${dk}" aria-label="${d} ${MONF[view.getMonth()]} ครูว่าง ${inf.t} คน นักเรียนว่าง ${inf.s} คน"><span class="d">${d}</span>${chips}</button>`;
+  }
+  $('days').innerHTML=h;
+}
+
+function renderDay(){
+  const d=parse(selDay),i=(d.getDay()+6)%7;
+  const mine=me.slots[selDay]||[];
+  let h=`<div class="dayh"><div><h2>${DAYF[i]} ${d.getDate()} ${MON[d.getMonth()]}</h2></div></div>${sessHTML()}<h3 class="lab">เวลาว่างรายชั่วโมง</h3><p class="sub" style="font-size:13px;margin:0 0 10px">กด “ว่าง” ในชั่วโมงที่คุณว่าง · แตะแถวเพื่อดูรายชื่อ</p><ul class="hours">`;
+  for(const hr of HOURS){
+    const f=freeAt(selDay,hr),on=mine.includes(hr),m=f.t.length&&f.s.length;
+    const list=[...f.t,...f.s].map(([id,p])=>nameOf(id,p)+(id===(me.id||'me')?' (คุณ)':''));
+    h+=`<li><div class="hr${m?' match':''}" data-h="${hr}" role="button" tabindex="0" aria-expanded="${openHour===hr}">
+      <span class="tm">${pad(hr)}:00</span>
+      <span style="display:grid;gap:2px"><span class="cn">${filter!=='student'?`<span class="a">ครู ${f.t.length}</span>`:''}${filter!=='teacher'?`<span class="b">นักเรียน ${f.s.length}</span>`:''}</span><span class="who">${list.length?esc(list.join(', ')):'ยังไม่มีใครว่าง'}</span></span>
+      <button class="tg${on?' on':''}" data-t="${hr}" aria-pressed="${on}">${on?'✓ ว่าง':'ว่าง'}</button></div>`;
+    if(openHour===hr&&list.length){
+      h+=`<ul class="ppl" style="padding:10px 12px 4px">${f.t.map(([id,p])=>`<li><i style="background:var(--t)"></i>${esc(nameOf(id,p))} · ครู</li>`).join('')}${f.s.map(([id,p])=>`<li><i style="background:var(--s)"></i>${esc(nameOf(id,p))} · นักเรียน</li>`).join('')}</ul>`;
+    }
+    h+='</li>';
+  }
+  h+=`</ul><div class="tools"><button class="lnk" id="allDay">ว่างทั้งวัน</button><button class="lnk" id="school">ว่างเฉพาะหลังเลิกเรียน (15:00–18:00)</button><button class="lnk" id="clr" style="color:var(--mute)">ล้างของฉันวันนี้</button></div>`;
+  $('day').innerHTML=h;
+}
+
+function sessCard(s,withDate){
+  const n=s.bookers.length,full=s.cap&&n>=s.cap,past=isPast(s);
+  const d=parse(s.dk);
+  let btn='';
+  if(s.mine)btn=`<button class="sb ghost" data-del="${esc(s.sid)}">${delArm===s.sid?'กดอีกครั้งเพื่อลบรอบนี้':'ลบรอบนี้'}</button>`;
+  else if(s.iBooked)btn=`<button class="sb ghost" data-unbook="${esc(s.k)}">ยกเลิกการจอง</button>`;
+  else if(past)btn=`<button class="sb" disabled>ผ่านไปแล้ว</button>`;
+  else if(full)btn=`<button class="sb" disabled>เต็มแล้ว</button>`;
+  else btn=`<button class="sb" data-book="${esc(s.k)}">จองที่นั่ง</button>`;
+  const who=n?s.bookers.map(([id,q])=>esc(nameOf(id,q))+(id===myKey()?' (คุณ)':'')).join(', '):'ยังไม่มีคนจอง';
+  return `<div class="sc${s.iBooked?' booked':''}">
+    <div class="sct"><b>${esc(s.title)}</b><span class="tm">${withDate?DAYS[(d.getDay()+6)%7]+' '+d.getDate()+' '+MON[d.getMonth()]+' · ':''}${hhmm(s.s)}–${hhmm(s.e)}</span></div>
+    <div class="scm">${esc(s.teacher)}${s.mine?' (คุณ)':''}${s.place?' · '+esc(s.place):''}</div>
+    ${s.note?`<div class="scm">${esc(s.note)}</div>`:''}
+    ${s.cap?`<div class="seat"><span style="width:${Math.min(100,n/s.cap*100)}%"></span></div>`:''}
+    <div class="scm"><b style="color:var(--ink)">จองแล้ว ${n}${s.cap?'/'+s.cap:''} คน</b>${s.iBooked?' · <b style="color:var(--t)">คุณจองแล้ว</b>':''}</div>
+    <div class="scm who2">${who}</div>
+    <div class="scb">${btn}</div></div>`;
+}
+function sessHTML(){
+  const list=SESS.filter(s=>s.dk===selDay);
+  let h=`<div class="ss"><div class="ssh"><h3 class="lab" style="margin:0">รอบนัด</h3>${me.role==='teacher'&&!formOpen?'<button class="lnk" id="newS">+ เปิดรอบนัด</button>':''}</div>`;
+  if(formOpen&&draft){
+    const opt=(v,from,to)=>Array.from({length:to-from+1},(_,i)=>from+i).map(x=>`<option value="${x}"${x===v?' selected':''}>${hhmm(x)}</option>`).join('');
+    h+=`<form class="sf" id="sForm">
+      <label>หัวข้อ<input id="fTitle" maxlength="60" required value="${esc(draft.title)}" placeholder="เช่น ติวคณิต บทที่ 3"></label>
+      <div class="two"><label>เริ่ม<select id="fS">${opt(draft.s,6,22)}</select></label><label>ถึง<select id="fE">${opt(draft.e,7,23)}</select></label></div>
+      <div class="two"><label>สถานที่<input id="fPlace" maxlength="60" value="${esc(draft.place)}" placeholder="ห้อง 302"></label><label>รับได้ (คน)<input id="fCap" type="number" min="0" max="500" inputmode="numeric" value="${esc(draft.cap)}" placeholder="0 = ไม่จำกัด"></label></div>
+      <label>รายละเอียด<input id="fNote" maxlength="200" value="${esc(draft.note)}" placeholder="เช่น เตรียมสมุดแบบฝึกหัดมาด้วย"></label>
+      <p class="err" id="fErr"></p>
+      <div class="scb"><button class="sb" type="submit">เปิดรอบ</button><button class="sb ghost" type="button" id="fCancel">ยกเลิก</button></div></form>`;
+  }
+  h+=list.length?list.map(s=>sessCard(s,false)).join(''):(formOpen?'':`<p class="muted" style="font-size:13px;margin:4px 0 0">${me.role==='teacher'?'ยังไม่มีรอบนัดวันนี้ กด “เปิดรอบนัด” เพื่อให้นักเรียนจอง':'ยังไม่มีรอบนัดในวันนี้'}</p>`);
+  return h+'</div>';
+}
+function renderUp(){
+  const t=key(now),up=SESS.filter(s=>s.dk>=t&&!isPast(s));
+  const mineFirst=[...up.filter(s=>s.iBooked||s.mine),...up.filter(s=>!(s.iBooked||s.mine))].slice(0,6);
+  $('up').innerHTML=mineFirst.length?mineFirst.map(s=>`<li><button class="bi" data-k="${s.dk}"><b><i style="background:${s.iBooked||s.mine?'var(--t)':'var(--hi)'}"></i>${esc(s.title)}</b><span><span>${DAYS[(parse(s.dk).getDay()+6)%7]} ${parse(s.dk).getDate()} ${MON[parse(s.dk).getMonth()]} · ${hhmm(s.s)}–${hhmm(s.e)}</span><span>${esc(s.teacher)}</span><span>${s.bookers.length}${s.cap?'/'+s.cap:''} คน${s.iBooked?' · จองแล้ว':''}</span></span></button></li>`).join('')
+    :`<li class="empty">ยังไม่มีรอบนัดที่จะถึง${me.role==='teacher'?' เลือกวันในปฏิทินแล้วกด “เปิดรอบนัด”':''}</li>`;
+}
+function renderBest(){
+  const out=[],n=new Date(view.getFullYear(),view.getMonth()+1,0).getDate();
+  for(let d=1;d<=n;d++){
+    const dt=new Date(view.getFullYear(),view.getMonth(),d),dk=key(dt);
+    for(const h of HOURS){const f=freeAt(dk,h);if(f.t.length&&f.s.length)out.push({dk,dt,h,t:f.t.length,s:f.s.length})}
+  }
+  out.sort((a,b)=>(b.t+b.s)-(a.t+a.s)||a.dt-b.dt||a.h-b.h);
+  $('best').innerHTML=out.length?out.slice(0,5).map(o=>`<li><button class="bi" data-k="${o.dk}" data-h="${o.h}"><b><i></i>${DAYS[(o.dt.getDay()+6)%7]} ${o.dt.getDate()} ${MON[o.dt.getMonth()]} · ${pad(o.h)}:00–${pad(o.h+1)}:00</b><span><span style="color:var(--t)">● ครู ${o.t} คน</span><span style="color:var(--s)">● นักเรียน ${o.s} คน</span></span></button></li>`).join('')
+    :'<li class="empty">ยังไม่มีชั่วโมงที่ครูและนักเรียนว่างตรงกันในเดือนนี้</li>';
+}
+function renderAdmin(){
+  const box=$('admin');box.hidden=!isAdmin;if(!isAdmin)return;
+  const all=everyone(),ids=Object.keys(all).filter(id=>id!=='me');
+  ids.sort((a,b)=>(teachers[b]?1:0)-(teachers[a]?1:0)||nameOf(a,all[a]).localeCompare(nameOf(b,all[b]),'th'));
+  $('admList').innerHTML=ids.length?ids.map(id=>{const t=!!teachers[id];return `<li><span class="nmx"><i class="dot" style="background:${t?'var(--t)':'var(--s)'}"></i><span>${esc(nameOf(id,all[id]))}${id===me.id?' (คุณ)':''}</span></span><button class="sb${t?' ghost':''}" data-tch="${esc(id)}"${tSaving?' disabled':''}>${t?'เอาออกจากครู':'ตั้งเป็นครู'}</button></li>`}).join('')
+    :'<li class="muted">ยังไม่มีใครเข้ามาลงชื่อ</li>';
+}
+function renderMe(){
+  const b=$('badge');
+  b.hidden=!online;b.classList.toggle('t',me.role==='teacher');
+  b.textContent=me.role==='teacher'?'ครู · เปิดรอบนัดได้':'นักเรียน';
+  $('rT').classList.toggle('on',me.role==='teacher');$('rS').classList.toggle('on',me.role==='student');
+  const av=$('av');av.classList.toggle('t',me.role==='teacher');
+  const nm=me.nick.trim()||names[me.id]||'';av.textContent=nm?[...nm][0].toUpperCase():'?';
+  ['fA','fT','fS'].forEach((id,i)=>$(id).classList.toggle('on',filter===['all','teacher','student'][i]));
+}
+function render(){
+  applyRoles();
+  SESS=buildSessions();
+  renderMe();renderAdmin();renderCal();
+  if(formOpen&&$('day').contains(document.activeElement)&&document.activeElement.closest('#sForm'))pendingDay=true;else{pendingDay=false;renderDay()}
+  renderUp();renderBest();
+}
+function save1(){dirty=true;queueSave();render()}
+
+function setMine(dk,hs,on){
+  const s=new Set(me.slots[dk]||[]);hs.forEach(h=>on?s.add(h):s.delete(h));
+  if(s.size)me.slots[dk]=[...s].sort((a,b)=>a-b);else delete me.slots[dk];
+  dirty=true;queueSave();render();
+}
+$('days').addEventListener('click',e=>{const b=e.target.closest('.tl[data-k]');if(!b)return;selDay=b.dataset.k;openHour=null;render();if(innerWidth<960)$('day').scrollIntoView({behavior:'smooth',block:'start'})});
+$('day').addEventListener('input',e=>{
+  if(!draft)return;
+  const m={fTitle:'title',fS:'s',fE:'e',fPlace:'place',fCap:'cap',fNote:'note'}[e.target.id];
+  if(m)draft[m]=(m==='s'||m==='e')?+e.target.value:e.target.value;
+});
+$('day').addEventListener('change',e=>{if(draft&&(e.target.id==='fS'||e.target.id==='fE'))draft[e.target.id==='fS'?'s':'e']=+e.target.value});
+$('day').addEventListener('focusout',()=>{setTimeout(()=>{if(pendingDay&&!$('day').contains(document.activeElement))render()},0)});
+$('day').addEventListener('submit',e=>{
+  e.preventDefault();
+  const title=(draft.title||'').trim(),cap=Math.floor(+draft.cap||0);
+  if(!title){$('fErr').textContent='ใส่หัวข้อก่อน';return}
+  if(draft.e<=draft.s){$('fErr').textContent='เวลาจบต้องหลังเวลาเริ่ม';return}
+  if(cap<0||cap>500){$('fErr').textContent='จำนวนที่นั่งต้องอยู่ระหว่าง 0–500';return}
+  const sid=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  me.sessions={...me.sessions,[sid]:{title,dk:selDay,s:draft.s,e:draft.e,place:(draft.place||'').trim(),cap,note:(draft.note||'').trim()}};
+  formOpen=false;draft=null;document.activeElement&&document.activeElement.blur();save1();
+});
+$('day').addEventListener('click',e=>{
+  const g=a=>e.target.closest('['+a+']');
+  if(e.target.id==='newS'){const s=openHour??15;draft={title:'',s,e:Math.min(s+1,23),place:'',cap:'',note:''};formOpen=true;renderDay();setTimeout(()=>{const f=$('fTitle');f&&f.focus()},0);return}
+  if(e.target.id==='fCancel'){formOpen=false;draft=null;document.activeElement&&document.activeElement.blur();render();return}
+  if(g('data-book')){const k=g('data-book').dataset.book;const s=SESS.find(x=>x.k===k);if(s&&!(s.cap&&s.bookers.length>=s.cap)){me.booked={...me.booked,[k]:true};save1()}return}
+  if(g('data-unbook')){const b={...me.booked};delete b[g('data-unbook').dataset.unbook];me.booked=b;save1();return}
+  if(g('data-del')){const sid=g('data-del').dataset.del;if(delArm!==sid){delArm=sid;renderDay();return}const s={...me.sessions};delete s[sid];me.sessions=s;delArm=null;save1();return}
+  if(e.target.closest('#sForm'))return;
+  const t=e.target.closest('[data-t]');
+  if(t){setMine(selDay,[+t.dataset.t],!(me.slots[selDay]||[]).includes(+t.dataset.t));return}
+  if(e.target.id==='allDay')return setMine(selDay,HOURS,true);
+  if(e.target.id==='school')return setMine(selDay,[15,16,17],true);
+  if(e.target.id==='clr')return setMine(selDay,HOURS,false);
+  const r=e.target.closest('.hr');if(r){const h=+r.dataset.h;openHour=openHour===h?null:h;renderDay()}
+});
+$('day').addEventListener('keydown',e=>{const r=e.target.closest('.hr');if(r&&e.target===r&&(e.key==='Enter'||e.key===' ')){e.preventDefault();r.click()}});
+$('up').addEventListener('click',e=>{const b=e.target.closest('.bi');if(!b)return;selDay=b.dataset.k;const d=parse(selDay);view=new Date(d.getFullYear(),d.getMonth(),1);openHour=null;render();$('day').scrollIntoView({behavior:'smooth',block:'start'})});
+$('best').addEventListener('click',e=>{const b=e.target.closest('.bi');if(!b)return;selDay=b.dataset.k;openHour=+b.dataset.h;render();$('day').scrollIntoView({behavior:'smooth',block:'start'})});
+$('prev').onclick=()=>{view=new Date(view.getFullYear(),view.getMonth()-1,1);render()};
+$('next').onclick=()=>{view=new Date(view.getFullYear(),view.getMonth()+1,1);render()};
+$('today').onclick=()=>{view=new Date(now.getFullYear(),now.getMonth(),1);selDay=key(now);render()};
+$('rT').onclick=()=>{me.role='teacher';dirty=true;queueSave();render()};
+$('rS').onclick=()=>{me.role='student';dirty=true;queueSave();render()};
+$('fA').onclick=()=>{filter='all';render()};$('fT').onclick=()=>{filter='teacher';render()};$('fS').onclick=()=>{filter='student';render()};
+$('admList').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-tch]');if(!b||!db||tSaving)return;
+  const id=b.dataset.tch,prev=teachers,next={...teachers};
+  if(next[id])delete next[id];else next[id]=true;
+  teachers=next;tSaving=true;render();status('กำลังบันทึกรายชื่อครู…',true);
+  try{await db.collection('config').doc('teachers').set({ids:next});status('บันทึกรายชื่อครูแล้ว',true)}
+  catch(err){teachers=prev;status('บันทึกรายชื่อครูไม่ได้')}
+  tSaving=false;render();
+});
+function goOffline(t){status(t);$('rolePill').hidden=false;$('badge').hidden=true}
+$('nick').addEventListener('input',e=>{me.nick=e.target.value.slice(0,40);dirty=true;queueSave(900);render()});
+
+function status(t,good){$('st').lastElementChild.textContent=t;$('st').classList.toggle('ok',!!good)}
+function queueSave(ms=500){if(!ref){status(db?'รอเชื่อมต่อ จะบันทึกให้อัตโนมัติ':'ยังไม่ได้บันทึก (ออฟไลน์)');return}clearTimeout(timer);timer=setTimeout(save,ms)}
+async function save(){
+  if(saving||!dirty)return;
+  saving=true;dirty=false;status('กำลังบันทึก…',true);
+  try{await ref.set({nick:me.nick.trim(),name:names[me.id]||'',slots:me.slots,sessions:me.sessions,booked:me.booked,updated:Date.now()});status('บันทึกแล้ว · อัปเดตสด',true)}
+  catch(err){dirty=true;status('บันทึกไม่ได้ บัญชีนี้อาจไม่ได้รับอนุญาต')}
+  saving=false;if(dirty)queueSave(800);
+}
+
+render();
+
+// ---------- Firebase ----------
+const CFG=window.FIREBASE_CONFIG||{};
+const configured=!!(window.firebase&&CFG.apiKey&&!String(CFG.apiKey).startsWith('PASTE'));
+function showLogin(msg){$('app').hidden=true;$('login').hidden=false;if(msg)$('loginMsg').textContent=msg;status('ยังไม่ได้เข้าสู่ระบบ')}
+const denied=err=>err&&(err.code==='permission-denied'||/permission/i.test(err.message||''));
+
+if(!configured){
+  goOffline(window.firebase?'ยังไม่ได้ใส่ค่า Firebase · ทดลองแบบออฟไลน์':'โหลด Firebase ไม่ได้ · ทดลองแบบออฟไลน์');
+}else{
+  firebase.initializeApp(CFG);
+  const auth=firebase.auth(),fs=firebase.firestore();
+  const provider=new firebase.auth.GoogleAuthProvider();
+  provider.setCustomParameters({prompt:'select_account'});
+  $('signin').onclick=async()=>{
+    try{await auth.signInWithPopup(provider)}
+    catch(e){
+      if(e&&(e.code==='auth/popup-blocked'||e.code==='auth/operation-not-supported-in-this-environment'))auth.signInWithRedirect(provider);
+      else if(e&&e.code!=='auth/popup-closed-by-user'&&e.code!=='auth/cancelled-popup-request')$('loginMsg').textContent='เข้าสู่ระบบไม่สำเร็จ: '+(e.code||'ลองใหม่อีกครั้ง');
+    }
+  };
+  $('out').onclick=()=>auth.signOut().then(()=>location.reload());
+  auth.onAuthStateChanged(u=>{if(!u){showLogin();return}start(u)});
+
+  function start(u){
+    $('login').hidden=true;$('app').hidden=false;$('out').hidden=false;
+    db=fs;me.id=u.uid;online=true;
+    names[me.id]=u.displayName||u.email||'';
+    if(names[me.id])$('nick').placeholder='เว้นว่างไว้จะใช้ชื่อ '+names[me.id];
+    isAdmin=(window.ADMIN_EMAILS||[]).map(x=>String(x).toLowerCase()).includes(String(u.email||'').toLowerCase());
+    const to=setTimeout(()=>status('เชื่อมต่อช้า กำลังลองอยู่…'),10000);
+    const fail=err=>{
+      clearTimeout(to);
+      if(denied(err)){showLogin('บัญชี '+(u.email||'')+' ยังไม่ได้รับอนุญาต ให้ผู้ดูแลเพิ่มอีเมลนี้ในรายชื่อ แล้วลองใหม่');$('signin').textContent='เข้าสู่ระบบด้วยบัญชีอื่น';auth.signOut()}
+      else status('โหลดข้อมูลไม่สำเร็จ');
+    };
+    fs.collection('config').doc('teachers').onSnapshot(d=>{
+      const ids=d.exists&&d.data()&&d.data().ids,t={};
+      if(ids&&typeof ids==='object')for(const [k,v] of Object.entries(ids))if(v===true)t[k]=true;
+      if(!tSaving)teachers=t;
+      render();
+    },fail);
+    let loadedMine=false;
+    fs.collection('avail').onSnapshot(snap=>{
+      clearTimeout(to);
+      const next={},cached=!!(snap.metadata&&snap.metadata.fromCache);
+      for(const d of snap.docs){
+        const v=d.data()||{};
+        const row={role:'student',nick:typeof v.nick==='string'?v.nick:'',slots:v.slots&&typeof v.slots==='object'?v.slots:{},sessions:cleanSessions(v.sessions),booked:cleanBooked(v.booked)};
+        if(d.id!==me.id&&typeof v.name==='string'&&v.name)names[d.id]=v.name.slice(0,60);
+        if(d.id===me.id){
+          if(!loadedMine&&!dirty){me.nick=row.nick;me.slots=JSON.parse(JSON.stringify(row.slots));me.sessions=row.sessions;me.booked=row.booked;$('nick').value=me.nick}
+          continue;
+        }
+        next[d.id]=row;
+      }
+      if(!cached&&!loadedMine){
+        loadedMine=true;ref=fs.collection('avail').doc(me.id);
+        if(!snap.docs.some(d=>d.id===me.id))dirty=true; // คนใหม่: บันทึกชื่อไว้ให้ผู้ดูแลเห็นในรายชื่อ
+        if(dirty)queueSave(0);
+      }
+      people=next;
+      if(!saving)status('ออนไลน์ · อัปเดตสด',true);
+      render();
+    },fail);
+  }
+}
+}
+</script>
+</body>
+</html>
