@@ -56,7 +56,8 @@ button{cursor:pointer}
 .chip{display:block;font-size:12px;font-weight:600;line-height:1.5;border-radius:7px;padding:2px 7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:1.5px solid transparent}
 .chip small{display:block;font-size:11px;font-weight:500;opacity:.85;overflow:hidden;text-overflow:ellipsis}
 .chip.t{background:var(--t);color:#fff}
-.chip.s{background:color-mix(in srgb,var(--s) 13%,transparent);border-color:color-mix(in srgb,var(--s) 55%,transparent);color:var(--sd)}
+.chip.s{--c:var(--s);background:color-mix(in srgb,var(--c) 14%,transparent);border-color:color-mix(in srgb,var(--c) 60%,transparent);color:color-mix(in srgb,var(--c) 62%,#000)}
+.nm-s{font-weight:600}
 .chip.mine{box-shadow:0 0 0 2px var(--card),0 0 0 3.5px var(--ink)}
 .more{font-size:11px;color:var(--mute);padding:0 3px;white-space:nowrap}
 .tl:hover{transform:translateY(-2px)}
@@ -192,7 +193,7 @@ button{cursor:pointer}
         <div class="days" id="days"></div>
         <div class="legend">
           <span><i style="background:var(--t);width:22px;height:10px;border-radius:4px"></i>ครูว่าง</span>
-          <span><i style="background:color-mix(in srgb,var(--s) 13%,transparent);border:1.5px solid var(--s);width:22px;height:10px;border-radius:4px"></i>นักเรียนว่าง</span>
+          <span><i style="background:linear-gradient(90deg,#14b8a6 0 33%,#ec4899 33% 66%,#0ea5e9 66%);opacity:.55;width:22px;height:10px;border-radius:4px"></i>นักเรียนว่าง (แต่ละคนคนละสี)</span>
           <span><i style="background:var(--hi);width:22px;height:10px;border-radius:4px"></i>รอบนัดที่เปิดให้จอง</span>
           <span><i style="background:var(--hi)"></i>มีชั่วโมงที่ครูและนักเรียนว่างตรงกัน</span>
         </div>
@@ -237,7 +238,22 @@ const DAYF=['วันจันทร์','วันอังคาร','วั�
 const DAYS=['จ.','อ.','พ.','พฤ.','ศ.','ส.','อา.'];
 const MONF=['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
 const MON=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
-const HOURS=[7,8,9,10,11,12,13,14,15,16,17,18,19];
+// ช่องละครึ่งชั่วโมง: 09:00, 09:30, ... 23:30 (ช่องสุดท้ายจบ 00:00)
+const START=9,END=24,STEP=0.5;
+const HOURS=Array.from({length:(END-START)/STEP},(_,i)=>START+i*STEP);
+// ข้อมูลเก่าเก็บเป็นรายชั่วโมง (field "slots") แปลงเป็นครึ่งชั่วโมง 2 ช่อง
+function fromHourly(o){const r={};if(o&&typeof o==='object')for(const [k,v] of Object.entries(o))if(Array.isArray(v))r[k]=[...new Set(v.flatMap(h=>[+h,+h+0.5]))].sort((a,b)=>a-b);return r}
+// สีประจำตัวนักเรียน (ไม่ใช้ม่วง = ครู และเหลือง = รอบนัด)
+// เรียงให้สีที่อยู่ติดกันต่างกันมากที่สุด
+const PALETTE=['#0ea5e9','#ec4899','#f97316','#14b8a6','#e11d48','#65a30d','#2563eb','#c026d3','#ca8a04','#0891b2','#dc2626','#16a34a'];
+let SCOL={};
+function assignColors(){
+  const all=everyone(),ids=Object.keys(all).filter(id=>all[id].role!=='teacher').sort(),m={};
+  ids.forEach((id,i)=>m[id]=PALETTE[i%PALETTE.length]);
+  SCOL=m;
+}
+const colOf=(id,role)=>role==='teacher'?'var(--t)':(SCOL[id]||'var(--s)');
+function readSlots(v){return v.slotsH&&typeof v.slotsH==='object'?v.slotsH:fromHourly(v.slots)}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
@@ -280,8 +296,8 @@ function buildSessions(){
   }
   return out.sort((a,b)=>a.dk.localeCompare(b.dk)||a.s-b.s);
 }
-function isPast(s){const t=key(now);return s.dk<t||(s.dk===t&&s.s<=new Date().getHours())}
-const hhmm=h=>pad(h)+':00';
+function isPast(s){const t=key(now),n=new Date();return s.dk<t||(s.dk===t&&s.s<=n.getHours()+n.getMinutes()/60)}
+const hhmm=h=>pad(Math.floor(h)%24)+':'+(h%1?'30':'00');
 let db=null,user=null,ref=null,dirty=false,saving=false,timer=null;
 
 function everyone(){const a={...people};a[myKey()]={role:me.role,nick:me.nick,slots:me.slots,sessions:me.sessions,booked:me.booked};return a}
@@ -303,8 +319,8 @@ function dayInfo(dk){
 
 function ranges(hs){
   const a=[...hs].sort((x,y)=>x-y),out=[];
-  for(const h of a){const l=out[out.length-1];if(l&&l[1]===h)l[1]=h+1;else out.push([h,h+1])}
-  return out.map(([x,y])=>x+'–'+y+' น.').join(', ');
+  for(const h of a){const l=out[out.length-1];if(l&&l[1]===h)l[1]=h+STEP;else out.push([h,h+STEP])}
+  return out.map(([x,y])=>hhmm(x)+'–'+hhmm(y)).join(', ');
 }
 function dayPeople(dk){
   const out=[];
@@ -327,7 +343,7 @@ function renderCal(){
     const ss=SESS.filter(s=>s.dk===dk);
     const MAX=Math.max(1,4-ss.length),shown=ps.slice(0,MAX),rest=ps.slice(MAX);
     const rt=rest.filter(p=>p.role==='teacher').length,rs=rest.length-rt;
-    const chips=ss.map(s=>`<span class="chip k${s.iBooked?' mine':''}" title="${esc(s.title+' '+hhmm(s.s)+' · '+s.teacher)}">${esc(s.title)}<small>${hhmm(s.s)} · ${s.cap?s.bookers.length+'/'+s.cap:s.bookers.length+' คน'}</small></span>`).join('')+shown.map(p=>`<span class="chip ${p.role==='teacher'?'t':'s'}${p.mine?' mine':''}" title="${esc(p.name+' '+p.range)}">${esc(p.name)}<small>${esc(p.range)}</small></span>`).join('')
+    const chips=ss.map(s=>`<span class="chip k${s.iBooked?' mine':''}" title="${esc(s.title+' '+hhmm(s.s)+' · '+s.teacher)}">${esc(s.title)}<small>${hhmm(s.s)} · ${s.cap?s.bookers.length+'/'+s.cap:s.bookers.length+' คน'}</small></span>`).join('')+shown.map(p=>`<span class="chip ${p.role==='teacher'?'t':'s'}${p.mine?' mine':''}"${p.role==='teacher'?'':` style="--c:${colOf(p.id,p.role)}"`} title="${esc(p.name+' '+p.range)}">${esc(p.name)}<small>${esc(p.range)}</small></span>`).join('')
       +(rest.length?`<span class="more">${[rt?'ครู +'+rt:'',rs?'นักเรียน +'+rs:''].filter(Boolean).join(' · ')}</span>`:'');
     h+=`<button class="${cls}" data-k="${dk}" aria-label="${d} ${MONF[view.getMonth()]} ครูว่าง ${inf.t} คน นักเรียนว่าง ${inf.s} คน"><span class="d">${d}</span>${chips}</button>`;
   }
@@ -337,16 +353,16 @@ function renderCal(){
 function renderDay(){
   const d=parse(selDay),i=(d.getDay()+6)%7;
   const mine=me.slots[selDay]||[];
-  let h=`<div class="dayh"><div><h2>${DAYF[i]} ${d.getDate()} ${MON[d.getMonth()]}</h2></div></div>${sessHTML()}<h3 class="lab">เวลาว่างรายชั่วโมง</h3><p class="sub" style="font-size:13px;margin:0 0 10px">กด “ว่าง” ในชั่วโมงที่คุณว่าง · แตะแถวเพื่อดูรายชื่อ</p><ul class="hours">`;
+  let h=`<div class="dayh"><div><h2>${DAYF[i]} ${d.getDate()} ${MON[d.getMonth()]}</h2></div></div>${sessHTML()}<h3 class="lab">เวลาว่าง (ช่องละครึ่งชั่วโมง)</h3><p class="sub" style="font-size:13px;margin:0 0 10px">กด “ว่าง” ในช่วงที่คุณว่าง · แตะแถวเพื่อดูรายชื่อ</p><ul class="hours">`;
   for(const hr of HOURS){
     const f=freeAt(selDay,hr),on=mine.includes(hr),m=f.t.length&&f.s.length;
-    const list=[...f.t,...f.s].map(([id,p])=>nameOf(id,p)+(id===(me.id||'me')?' (คุณ)':''));
+    const list=[...f.t,...f.s].map(([id,p])=>`<span class="nm-s" style="color:${p.role==='teacher'?'var(--t)':`color-mix(in srgb,${colOf(id,p.role)} 70%,#000)`}">${esc(nameOf(id,p)+(id===(me.id||'me')?' (คุณ)':''))}</span>`);
     h+=`<li><div class="hr${m?' match':''}" data-h="${hr}" role="button" tabindex="0" aria-expanded="${openHour===hr}">
-      <span class="tm">${pad(hr)}:00</span>
-      <span style="display:grid;gap:2px"><span class="cn">${filter!=='student'?`<span class="a">ครู ${f.t.length}</span>`:''}${filter!=='teacher'?`<span class="b">นักเรียน ${f.s.length}</span>`:''}</span><span class="who">${list.length?esc(list.join(', ')):'ยังไม่มีใครว่าง'}</span></span>
+      <span class="tm">${hhmm(hr)}</span>
+      <span style="display:grid;gap:2px"><span class="cn">${filter!=='student'?`<span class="a">ครู ${f.t.length}</span>`:''}${filter!=='teacher'?`<span class="b">นักเรียน ${f.s.length}</span>`:''}</span><span class="who">${list.length?list.join(', '):'ยังไม่มีใครว่าง'}</span></span>
       <button class="tg${on?' on':''}" data-t="${hr}" aria-pressed="${on}">${on?'✓ ว่าง':'ว่าง'}</button></div>`;
     if(openHour===hr&&list.length){
-      h+=`<ul class="ppl" style="padding:10px 12px 4px">${f.t.map(([id,p])=>`<li><i style="background:var(--t)"></i>${esc(nameOf(id,p))} · ครู</li>`).join('')}${f.s.map(([id,p])=>`<li><i style="background:var(--s)"></i>${esc(nameOf(id,p))} · นักเรียน</li>`).join('')}</ul>`;
+      h+=`<ul class="ppl" style="padding:10px 12px 4px">${f.t.map(([id,p])=>`<li><i style="background:var(--t)"></i>${esc(nameOf(id,p))} · ครู</li>`).join('')}${f.s.map(([id,p])=>`<li><i style="background:${colOf(id,p.role)}"></i>${esc(nameOf(id,p))} · นักเรียน</li>`).join('')}</ul>`;
     }
     h+='</li>';
   }
@@ -377,10 +393,10 @@ function sessHTML(){
   const list=SESS.filter(s=>s.dk===selDay);
   let h=`<div class="ss"><div class="ssh"><h3 class="lab" style="margin:0">รอบนัด</h3>${me.role==='teacher'&&!formOpen?'<button class="lnk" id="newS">+ เปิดรอบนัด</button>':''}</div>`;
   if(formOpen&&draft){
-    const opt=(v,from,to)=>Array.from({length:to-from+1},(_,i)=>from+i).map(x=>`<option value="${x}"${x===v?' selected':''}>${hhmm(x)}</option>`).join('');
+    const opt=(v,from,to)=>Array.from({length:(to-from)*2+1},(_,i)=>from+i/2).map(x=>`<option value="${x}"${x===v?' selected':''}>${hhmm(x)}</option>`).join('');
     h+=`<form class="sf" id="sForm">
       <label>หัวข้อ<input id="fTitle" maxlength="60" required value="${esc(draft.title)}" placeholder="เช่น ติวคณิต บทที่ 3"></label>
-      <div class="two"><label>เริ่ม<select id="fS">${opt(draft.s,6,22)}</select></label><label>ถึง<select id="fE">${opt(draft.e,7,23)}</select></label></div>
+      <div class="two"><label>เริ่ม<select id="fS">${opt(draft.s,START,END-STEP)}</select></label><label>ถึง<select id="fE">${opt(draft.e,START+STEP,END)}</select></label></div>
       <div class="two"><label>สถานที่<input id="fPlace" maxlength="60" value="${esc(draft.place)}" placeholder="ห้อง 302"></label><label>รับได้ (คน)<input id="fCap" type="number" min="0" max="500" inputmode="numeric" value="${esc(draft.cap)}" placeholder="0 = ไม่จำกัด"></label></div>
       <label>รายละเอียด<input id="fNote" maxlength="200" value="${esc(draft.note)}" placeholder="เช่น เตรียมสมุดแบบฝึกหัดมาด้วย"></label>
       <p class="err" id="fErr"></p>
@@ -402,14 +418,14 @@ function renderBest(){
     for(const h of HOURS){const f=freeAt(dk,h);if(f.t.length&&f.s.length)out.push({dk,dt,h,t:f.t.length,s:f.s.length})}
   }
   out.sort((a,b)=>(b.t+b.s)-(a.t+a.s)||a.dt-b.dt||a.h-b.h);
-  $('best').innerHTML=out.length?out.slice(0,5).map(o=>`<li><button class="bi" data-k="${o.dk}" data-h="${o.h}"><b><i></i>${DAYS[(o.dt.getDay()+6)%7]} ${o.dt.getDate()} ${MON[o.dt.getMonth()]} · ${pad(o.h)}:00–${pad(o.h+1)}:00</b><span><span style="color:var(--t)">● ครู ${o.t} คน</span><span style="color:var(--s)">● นักเรียน ${o.s} คน</span></span></button></li>`).join('')
+  $('best').innerHTML=out.length?out.slice(0,5).map(o=>`<li><button class="bi" data-k="${o.dk}" data-h="${o.h}"><b><i></i>${DAYS[(o.dt.getDay()+6)%7]} ${o.dt.getDate()} ${MON[o.dt.getMonth()]} · ${hhmm(o.h)}–${hhmm(o.h+STEP)}</b><span><span style="color:var(--t)">● ครู ${o.t} คน</span><span style="color:var(--s)">● นักเรียน ${o.s} คน</span></span></button></li>`).join('')
     :'<li class="empty">ยังไม่มีชั่วโมงที่ครูและนักเรียนว่างตรงกันในเดือนนี้</li>';
 }
 function renderAdmin(){
   const box=$('admin');box.hidden=!isAdmin;if(!isAdmin)return;
   const all=everyone(),ids=Object.keys(all).filter(id=>id!=='me');
   ids.sort((a,b)=>(teachers[b]?1:0)-(teachers[a]?1:0)||nameOf(a,all[a]).localeCompare(nameOf(b,all[b]),'th'));
-  $('admList').innerHTML=ids.length?ids.map(id=>{const t=!!teachers[id];return `<li><span class="nmx"><i class="dot" style="background:${t?'var(--t)':'var(--s)'}"></i><span>${esc(nameOf(id,all[id]))}${id===me.id?' (คุณ)':''}</span></span><button class="sb${t?' ghost':''}" data-tch="${esc(id)}"${tSaving?' disabled':''}>${t?'เอาออกจากครู':'ตั้งเป็นครู'}</button></li>`}).join('')
+  $('admList').innerHTML=ids.length?ids.map(id=>{const t=!!teachers[id];return `<li><span class="nmx"><i class="dot" style="background:${t?'var(--t)':colOf(id,'student')}"></i><span>${esc(nameOf(id,all[id]))}${id===me.id?' (คุณ)':''}</span></span><button class="sb${t?' ghost':''}" data-tch="${esc(id)}"${tSaving?' disabled':''}>${t?'เอาออกจากครู':'ตั้งเป็นครู'}</button></li>`}).join('')
     :'<li class="muted">ยังไม่มีใครเข้ามาลงชื่อ</li>';
 }
 function renderMe(){
@@ -423,6 +439,7 @@ function renderMe(){
 }
 function render(){
   applyRoles();
+  assignColors();
   SESS=buildSessions();
   renderMe();renderAdmin();renderCal();
   if(formOpen&&$('day').contains(document.activeElement)&&document.activeElement.closest('#sForm'))pendingDay=true;else{pendingDay=false;renderDay()}
@@ -455,7 +472,7 @@ $('day').addEventListener('submit',e=>{
 });
 $('day').addEventListener('click',e=>{
   const g=a=>e.target.closest('['+a+']');
-  if(e.target.id==='newS'){const s=openHour??15;draft={title:'',s,e:Math.min(s+1,23),place:'',cap:'',note:''};formOpen=true;renderDay();setTimeout(()=>{const f=$('fTitle');f&&f.focus()},0);return}
+  if(e.target.id==='newS'){const s=openHour??15;draft={title:'',s,e:Math.min(s+1,24),place:'',cap:'',note:''};formOpen=true;renderDay();setTimeout(()=>{const f=$('fTitle');f&&f.focus()},0);return}
   if(e.target.id==='fCancel'){formOpen=false;draft=null;document.activeElement&&document.activeElement.blur();render();return}
   if(g('data-book')){const k=g('data-book').dataset.book;const s=SESS.find(x=>x.k===k);if(s&&!(s.cap&&s.bookers.length>=s.cap)){me.booked={...me.booked,[k]:true};save1()}return}
   if(g('data-unbook')){const b={...me.booked};delete b[g('data-unbook').dataset.unbook];me.booked=b;save1();return}
@@ -464,7 +481,7 @@ $('day').addEventListener('click',e=>{
   const t=e.target.closest('[data-t]');
   if(t){setMine(selDay,[+t.dataset.t],!(me.slots[selDay]||[]).includes(+t.dataset.t));return}
   if(e.target.id==='allDay')return setMine(selDay,HOURS,true);
-  if(e.target.id==='school')return setMine(selDay,[15,16,17],true);
+  if(e.target.id==='school')return setMine(selDay,HOURS.filter(h=>h>=15&&h<18),true);
   if(e.target.id==='clr')return setMine(selDay,HOURS,false);
   const r=e.target.closest('.hr');if(r){const h=+r.dataset.h;openHour=openHour===h?null:h;renderDay()}
 });
@@ -494,7 +511,7 @@ function queueSave(ms=500){if(!ref){status(db?'รอเชื่อมต่อ
 async function save(){
   if(saving||!dirty)return;
   saving=true;dirty=false;status('กำลังบันทึก…',true);
-  try{await ref.set({nick:me.nick.trim(),name:names[me.id]||'',slots:me.slots,sessions:me.sessions,booked:me.booked,updated:Date.now()});status('บันทึกแล้ว · อัปเดตสด',true)}
+  try{await ref.set({nick:me.nick.trim(),name:names[me.id]||'',slotsH:me.slots,sessions:me.sessions,booked:me.booked,updated:Date.now()});status('บันทึกแล้ว · อัปเดตสด',true)}
   catch(err){dirty=true;status('บันทึกไม่ได้ บัญชีนี้อาจไม่ได้รับอนุญาต')}
   saving=false;if(dirty)queueSave(800);
 }
@@ -548,7 +565,7 @@ if(!configured){
       const next={},cached=!!(snap.metadata&&snap.metadata.fromCache);
       for(const d of snap.docs){
         const v=d.data()||{};
-        const row={role:'student',nick:typeof v.nick==='string'?v.nick:'',slots:v.slots&&typeof v.slots==='object'?v.slots:{},sessions:cleanSessions(v.sessions),booked:cleanBooked(v.booked)};
+        const row={role:'student',nick:typeof v.nick==='string'?v.nick:'',slots:readSlots(v),sessions:cleanSessions(v.sessions),booked:cleanBooked(v.booked)};
         if(d.id!==me.id&&typeof v.name==='string'&&v.name)names[d.id]=v.name.slice(0,60);
         if(d.id===me.id){
           if(!loadedMine&&!dirty){me.nick=row.nick;me.slots=JSON.parse(JSON.stringify(row.slots));me.sessions=row.sessions;me.booked=row.booked;$('nick').value=me.nick}
