@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- OWASP A02/A05: จำกัดว่าหน้าเว็บโหลดสคริปต์และส่งข้อมูลไปที่ไหนได้บ้าง -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://*.googleusercontent.com; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://apis.google.com; frame-src https://*.firebaseapp.com https://accounts.google.com https://apis.google.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <title>ตารางเวลาว่าง</title>
 <meta name="description" content="ปฏิทินให้ครูและนักเรียนลงเวลาว่าง และให้ครูเปิดรอบนัดให้นักเรียนจอง">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -11,9 +14,9 @@
 /* VOICE everyday school tool, calm and clean
    IDEA a tidy planner app: white cards floating on pale sky, month tiles that lift when someone is free
    PICTURE the month calendar of rounded tiles with coloured dots, and the selected day's hour list beside it
-   COLOUR AND TYPE pale sky ground, white cards, teacher violet #7b5cff, student teal #22b8a7, match amber #f4b63f; Prompt + Noto Sans Thai
+   COLOUR AND TYPE pale sky ground, white cards, teacher pink #e0569a, buttons pastel pink, student teal #22b8a7, match amber #f4b63f; Prompt + Noto Sans Thai
    LAYOUT laptop: calendar left, day hours right, me card and best times around them; phone: me, calendar, day, best */
-:root{color-scheme:light;--bg:light-dark(#ffffff,#0f1320);--card:light-dark(#ffffff,#181d2c);--bd:light-dark(#e8eaf0,#262c41);--ink:light-dark(#1f2340,#eceefa);--mute:light-dark(#8a90a8,#8c93ad);--tile:light-dark(#f5f6f9,#20263a);--line:light-dark(#eceff5,#262c41);--t:light-dark(#6a48f0,#8f78ff);--s:light-dark(#22b8a7,#3fd6c4);--sd:light-dark(#0c7469,#6fe3d5);--hi:#f4b63f;--sh:light-dark(0 6px 24px rgba(60,80,140,.09),0 6px 24px rgba(0,0,0,.35))}
+:root{color-scheme:light;--bg:light-dark(#ffffff,#0f1320);--card:light-dark(#ffffff,#181d2c);--bd:light-dark(#e8eaf0,#262c41);--ink:light-dark(#1f2340,#eceefa);--mute:light-dark(#8a90a8,#8c93ad);--tile:light-dark(#f5f6f9,#20263a);--line:light-dark(#eceff5,#262c41);--t:light-dark(#e0569a,#f07ab4);--s:light-dark(#22b8a7,#3fd6c4);--sd:light-dark(#0c7469,#6fe3d5);--hi:#f4b63f;--pk:#f9cfe0;--pkh:#f5b8d1;--pki:#9b2c5e;--pkl:#fdeef4;--pkd:#d6457f;--pkdh:#bd3570;--sh:light-dark(0 6px 24px rgba(60,80,140,.09),0 6px 24px rgba(0,0,0,.35))}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:light}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "Noto Sans Thai",system-ui,sans-serif;overflow-x:clip}
@@ -41,13 +44,13 @@ button{cursor:pointer}
 .me input{height:44px;border:0;border-radius:12px;background:var(--tile);padding:0 14px;font-size:16px;width:100%}
 .pill{display:inline-flex;background:var(--tile);border-radius:12px;padding:4px;gap:4px}
 .pill button{border:0;background:none;border-radius:9px;min-height:36px;padding:0 14px;color:var(--mute);font-weight:500;white-space:nowrap}
-.pill button.on{background:var(--card);color:var(--ink);box-shadow:0 2px 8px rgba(40,50,90,.12)}
+.pill button.on{background:var(--pkd);color:#fff;box-shadow:0 2px 8px rgba(40,50,90,.12)}
 /* calendar */
 .calh{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px}
 .mnav{display:flex;align-items:center;gap:6px}
 .ib{width:36px;height:36px;border-radius:10px;border:0;background:var(--tile);font-size:18px;line-height:1}
-.ib:hover{background:color-mix(in srgb,var(--t) 14%,var(--tile))}
-.today{color:var(--t);font-weight:600;font-size:14px;border:0;background:none;padding:6px 0}
+.ib:hover{background:var(--pkl);color:var(--pki)}
+.today{color:var(--pki);font-weight:600;font-size:14px;border:0;background:none;padding:6px 0}
 .dow,.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:clamp(5px,1vw,12px)}
 .dow{font-size:12px;color:var(--mute);padding-bottom:10px;margin-bottom:12px;border-bottom:1px solid var(--line);text-align:left}
 .dow span{padding-left:4px}
@@ -62,9 +65,10 @@ button{cursor:pointer}
 .pgh{font-size:12px;color:var(--mute);margin-bottom:6px}
 .pills{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .pl{min-height:46px;border:1px solid var(--bd);border-radius:10px;background:var(--card);display:grid;gap:4px;justify-items:center;align-content:center;padding:5px 2px;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--ink)}
-.pl:hover{border-color:var(--mc)}
-.pl.on{background:var(--mc);border-color:var(--mc);color:#fff}
-.pl.match{box-shadow:0 0 0 2px var(--hi)}
+.pl:hover{border-color:var(--pkd);background:var(--pkl)}
+.pl.on,.pl.on:hover{background:var(--pkd);border-color:var(--pkd);color:#fff}
+.pl.match{box-shadow:0 0 0 2px var(--pkh);background:var(--pkl)}
+.pl.on.match{background:var(--pkd)}
 .pl.sel{outline:2px solid var(--ink);outline-offset:1px}
 .pl .dt{display:flex;gap:2px;height:6px;align-items:center}
 .pl .dt i{width:6px;height:6px;border-radius:50%}
@@ -104,9 +108,9 @@ button{cursor:pointer}
 .hr .cn{display:flex;gap:10px;font-size:13px;font-weight:600}
 .cn .a{color:var(--t)}.cn .b{color:var(--s)}
 .tg{min-height:36px;border:0;border-radius:10px;padding:0 12px;background:var(--card);color:var(--mute);font-size:13px;font-weight:500;white-space:nowrap;box-shadow:0 1px 4px rgba(40,50,90,.08)}
-.tg.on{background:var(--t);color:#fff}
+.tg.on{background:var(--pkd);color:#fff}
 .tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
-.lnk{border:0;background:none;color:var(--t);font-weight:500;font-size:14px;padding:6px 0}
+.lnk{border:0;background:none;color:var(--pki);font-weight:500;font-size:14px;padding:6px 0}
 /* best list */
 .best{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:10px}
 .bi{width:100%;text-align:left;border:1px solid var(--bd);background:var(--card);border-radius:14px;padding:12px 14px;display:grid;gap:6px}
@@ -122,7 +126,7 @@ button{cursor:pointer}
 .lab{font-size:15px;margin:18px 0 6px}
 .ss{display:grid;gap:10px;margin-bottom:6px}
 .ssh{display:flex;justify-content:space-between;align-items:center;gap:10px}
-.sc{border-radius:14px;padding:12px 14px;background:color-mix(in srgb,var(--hi) 14%,var(--card));border:1.5px solid color-mix(in srgb,var(--hi) 55%,transparent);display:grid;gap:5px}
+.sc{border-radius:14px;padding:12px 14px;background:var(--pkl);border:1.5px solid var(--pk);display:grid;gap:5px}
 .sc.booked{border-color:var(--t);background:color-mix(in srgb,var(--t) 7%,var(--card))}
 .sct{display:flex;justify-content:space-between;gap:10px;align-items:baseline;flex-wrap:wrap}
 .sct b{font-family:Prompt,sans-serif;font-weight:600;font-size:16px}
@@ -132,8 +136,10 @@ button{cursor:pointer}
 .seat{height:6px;border-radius:3px;background:var(--tile);overflow:hidden}
 .seat span{display:block;height:100%;background:var(--t);border-radius:3px}
 .scb{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
-.sb{min-height:40px;border:0;border-radius:10px;padding:0 16px;background:var(--t);color:#fff;font-weight:600;font-size:14px}
-.sb.ghost{background:var(--card);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line)}
+.sb{min-height:40px;border:0;border-radius:10px;padding:0 16px;background:var(--pkd);color:#fff;font-weight:600;font-size:14px;transition:background .15s}
+.sb:not(:disabled):not(.ghost):hover{background:var(--pkdh)}
+.sb.ghost{background:var(--card);color:var(--pki);box-shadow:inset 0 0 0 1.5px var(--pk)}
+.sb.ghost:hover{background:var(--pkl)}
 .sb:disabled{background:var(--tile);color:var(--mute);cursor:not-allowed}
 .sf{display:grid;gap:10px;padding:14px;border-radius:14px;background:var(--tile)}
 .sf label{display:grid;gap:4px;font-size:13px;color:var(--mute)}
@@ -167,6 +173,7 @@ button{cursor:pointer}
     <h2>เข้าสู่ระบบ</h2>
     <p class="muted" id="loginMsg">ใช้บัญชี Google ที่ได้รับอนุญาตเพื่อดูและลงเวลาว่าง</p>
     <button class="sb" id="signin" style="min-height:48px;padding:0 22px">เข้าสู่ระบบด้วย Google</button>
+    <button class="lnk" id="demo">ดูหน้าตาตัวอย่าง (ไม่ต้องล็อกอิน)</button>
   </section>
 
   <div class="app" id="app">
@@ -211,7 +218,7 @@ button{cursor:pointer}
         <div class="days" id="days"></div>
         <div class="legend">
           <span><i style="background:var(--t);width:22px;height:10px;border-radius:4px"></i>ครูว่าง</span>
-          <span><i style="background:linear-gradient(90deg,#14b8a6 0 33%,#ec4899 33% 66%,#0ea5e9 66%);opacity:.55;width:22px;height:10px;border-radius:4px"></i>นักเรียนว่าง (แต่ละคนคนละสี)</span>
+          <span><i style="background:linear-gradient(90deg,#14b8a6 0 33%,#0ea5e9 33% 66%,#f97316 66%);opacity:.55;width:22px;height:10px;border-radius:4px"></i>นักเรียนว่าง (แต่ละคนคนละสี)</span>
           <span><i style="background:var(--hi);width:22px;height:10px;border-radius:4px"></i>รอบนัดที่เปิดให้จอง</span>
           <span><i style="background:var(--hi)"></i>มีชั่วโมงที่ครูและนักเรียนว่างตรงกัน</span>
         </div>
@@ -243,13 +250,13 @@ window.FIREBASE_CONFIG = {
   appId: "1:518499149392:web:fc049b86a66b0d15bc9355",
   measurementId: "G-SS1PPWTFET"
 };
-// อีเมลของผู้ดูแล ที่กดตั้ง/เอาออกจากครูได้ (ต้องตรงกับใน firestore.rules)
-window.ADMIN_EMAILS = ["kkn.wrww@gmail.com"];
+// ค่าข้างบนเป็นค่าสาธารณะของ Firebase Web ใส่ในหน้าเว็บได้ตามปกติ
+// รายชื่อสมาชิกและผู้ดูแลอยู่ใน Firestore Rules เท่านั้น ไม่ใส่ในไฟล์นี้
 </script>
 <!-- ============================================== -->
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js" integrity="sha384-AQ3POAMqIhwS81FrUH95ekxqBZHeP5tG2JfEL3+7GuTtfRLWnrRh32UxwzM+//A9" crossorigin="anonymous"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js" integrity="sha384-TnlRYaR4JYz/lpaGuaiU61PjNberSA4vjLjtF+oRC/IkohkJqnWxw5EmDSOt1vA1" crossorigin="anonymous"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js" integrity="sha384-qn4Jh88HhJA8dplNQyGjOh9OGI4izVhrfj/qIFgaKcdgOE06pXqIKGlsCILZcLAC" crossorigin="anonymous"></script>
 <script>
 {
 const DAYF=['วันจันทร์','วันอังคาร','วันพุธ','วันพฤหัสบดี','วันศุกร์','วันเสาร์','วันอาทิตย์'];
@@ -261,9 +268,9 @@ const START=10,END=24.5,STEP=0.5; // ช่องสุดท้าย 24:00–2
 const HOURS=Array.from({length:(END-START)/STEP},(_,i)=>START+i*STEP);
 // ข้อมูลเก่าเก็บเป็นรายชั่วโมง (field "slots") แปลงเป็นครึ่งชั่วโมง 2 ช่อง
 function fromHourly(o){const r={};if(o&&typeof o==='object')for(const [k,v] of Object.entries(o))if(Array.isArray(v))r[k]=[...new Set(v.flatMap(h=>[+h,+h+0.5]))].sort((a,b)=>a-b);return r}
-// สีประจำตัวนักเรียน (ไม่ใช้ม่วง = ครู และเหลือง = รอบนัด)
+// สีประจำตัวนักเรียน (ไม่ใช้ชมพู/ม่วง = ครู และเหลือง = รอบนัด)
 // เรียงให้สีที่อยู่ติดกันต่างกันมากที่สุด
-const PALETTE=['#0ea5e9','#ec4899','#f97316','#14b8a6','#e11d48','#65a30d','#2563eb','#c026d3','#ca8a04','#0891b2','#dc2626','#16a34a'];
+const PALETTE=['#0ea5e9','#f97316','#14b8a6','#65a30d','#2563eb','#ca8a04','#0891b2','#16a34a','#ea580c','#0d9488','#4d7c0f','#475569'];
 let SCOL={};
 function assignColors(){
   const all=everyone(),ids=Object.keys(all).filter(id=>all[id].role!=='teacher').sort(),m={};
@@ -271,7 +278,18 @@ function assignColors(){
   SCOL=m;
 }
 const colOf=(id,role)=>role==='teacher'?'var(--t)':(SCOL[id]||'var(--s)');
-function readSlots(v){return v.slotsH&&typeof v.slotsH==='object'?v.slotsH:fromHourly(v.slots)}
+// OWASP A08/A10: ข้อมูลจากฐานข้อมูลเขียนโดยผู้ใช้คนอื่น ต้องกรองก่อนใช้ (เก็บเฉพาะวันที่ถูกรูปแบบและเวลาที่มีในตาราง)
+const HSET=new Set(HOURS);
+function cleanSlots(o){
+  const r={};if(!o||typeof o!=='object')return r;
+  for(const [k,v] of Object.entries(o).slice(0,400)){
+    if(!/^\d{4}-\d\d-\d\d$/.test(k)||!Array.isArray(v))continue;
+    const a=[...new Set(v.slice(0,60).map(Number).filter(h=>HSET.has(h)))].sort((x,y)=>x-y);
+    if(a.length)r[k]=a;
+  }
+  return r;
+}
+function readSlots(v){return cleanSlots(v.slotsH&&typeof v.slotsH==='object'?v.slotsH:fromHourly(v.slots))}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
@@ -527,7 +545,7 @@ function goOffline(t){status(t);$('rolePill').hidden=false;$('badge').hidden=tru
 $('nick').addEventListener('input',e=>{me.nick=e.target.value.slice(0,40);dirty=true;queueSave(900);render()});
 
 function status(t,good){$('st').lastElementChild.textContent=t;$('st').classList.toggle('ok',!!good)}
-function queueSave(ms=500){if(!ref){status(db?'รอเชื่อมต่อ จะบันทึกให้อัตโนมัติ':'ยังไม่ได้บันทึก (ออฟไลน์)');return}clearTimeout(timer);timer=setTimeout(save,ms)}
+function queueSave(ms=500){if(demo){status('โหมดตัวอย่าง · ข้อมูลสมมติ ไม่บันทึก');return}if(!ref){status(db?'รอเชื่อมต่อ จะบันทึกให้อัตโนมัติ':'ยังไม่ได้บันทึก (ออฟไลน์)');return}clearTimeout(timer);timer=setTimeout(save,ms)}
 async function save(){
   if(saving||!dirty)return;
   saving=true;dirty=false;status('กำลังบันทึก…',true);
@@ -537,6 +555,27 @@ async function save(){
 }
 
 render();
+
+// ---------- โหมดตัวอย่าง: ข้อมูลสมมติ ไม่เชื่อมต่อ ไม่บันทึก ----------
+let demo=false;
+function startDemo(){
+  demo=true;db=null;ref=null;online=false;
+  const k=n=>{const d=new Date(now);d.setDate(d.getDate()+n);return key(d)};
+  const d1=k(1),d2=k(2),d4=k(4);
+  people={
+    t1:{role:'teacher',nick:'ครูกันนิติ',slots:{[d1]:[15,15.5,16,16.5],[d2]:[19,19.5,20]},sessions:{s1:{title:'ติวคณิต บทที่ 3',dk:d1,s:15.5,e:16.5,place:'ห้อง 302',cap:5,note:''}},booked:{}},
+    a1:{role:'student',nick:'ต้น',slots:{[d1]:[15,15.5,16],[d4]:[13,13.5]},sessions:{},booked:{'t1:s1':true}},
+    b2:{role:'student',nick:'มายด์',slots:{[d1]:[15.5,16,16.5],[d2]:[19.5,20]},sessions:{},booked:{'t1:s1':true}},
+    c3:{role:'student',nick:'บีม',slots:{[d1]:[19.5,20],[d2]:[19,19.5,20,20.5]},sessions:{},booked:{}}
+  };
+  me={id:null,role:'student',nick:'คุณ (ตัวอย่าง)',slots:{[d1]:[16,16.5]},sessions:{},booked:{}};
+  $('nick').value=me.nick;selDay=d1;
+  const sd=parse(d1);view=new Date(sd.getFullYear(),sd.getMonth(),1);
+  $('login').hidden=true;$('app').hidden=false;$('rolePill').hidden=false;$('badge').hidden=true;
+  const o=$('out');o.hidden=false;o.textContent='ออกจากโหมดตัวอย่าง';o.onclick=()=>location.reload();
+  render();status('โหมดตัวอย่าง · ข้อมูลสมมติ ไม่บันทึก');
+}
+$('demo').onclick=startDemo;
 
 // ---------- Firebase ----------
 const CFG=window.FIREBASE_CONFIG||{};
@@ -564,9 +603,12 @@ if(!configured){
   function start(u){
     $('login').hidden=true;$('app').hidden=false;$('out').hidden=false;
     db=fs;me.id=u.uid;online=true;
-    names[me.id]=u.displayName||u.email||'';
+    // ไม่เก็บอีเมลเต็มเป็นชื่อ (คนอื่นจะเห็น) ใช้ชื่อบัญชี Google หรือส่วนหน้า @ แทน
+    names[me.id]=(u.displayName||String(u.email||'').split('@')[0]||'').slice(0,60);
     if(names[me.id])$('nick').placeholder='เว้นว่างไว้จะใช้ชื่อ '+names[me.id];
-    isAdmin=(window.ADMIN_EMAILS||[]).map(x=>String(x).toLowerCase()).includes(String(u.email||'').toLowerCase());
+    // ถาม Firebase ว่าเป็นผู้ดูแลไหม: กฎอนุญาตให้อ่าน adminCheck ได้เฉพาะผู้ดูแล
+    isAdmin=false;
+    fs.collection('adminCheck').doc('ping').get().then(()=>{isAdmin=true;render()},()=>{isAdmin=false;render()});
     const to=setTimeout(()=>status('เชื่อมต่อช้า กำลังลองอยู่…'),10000);
     const fail=err=>{
       clearTimeout(to);
@@ -585,7 +627,7 @@ if(!configured){
       const next={},cached=!!(snap.metadata&&snap.metadata.fromCache);
       for(const d of snap.docs){
         const v=d.data()||{};
-        const row={role:'student',nick:typeof v.nick==='string'?v.nick:'',slots:readSlots(v),sessions:cleanSessions(v.sessions),booked:cleanBooked(v.booked)};
+        const row={role:'student',nick:typeof v.nick==='string'?v.nick.slice(0,40):'',slots:readSlots(v),sessions:cleanSessions(v.sessions),booked:cleanBooked(v.booked)};
         if(d.id!==me.id&&typeof v.name==='string'&&v.name)names[d.id]=v.name.slice(0,60);
         if(d.id===me.id){
           if(!loadedMine&&!dirty){me.nick=row.nick;me.slots=JSON.parse(JSON.stringify(row.slots));me.sessions=row.sessions;me.booked=row.booked;$('nick').value=me.nick}
