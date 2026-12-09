@@ -58,6 +58,24 @@ button{cursor:pointer}
 .chip.t{background:var(--t);color:#fff}
 .chip.s{--c:var(--s);background:color-mix(in srgb,var(--c) 14%,transparent);border-color:color-mix(in srgb,var(--c) 60%,transparent);color:color-mix(in srgb,var(--c) 62%,#000)}
 .nm-s{font-weight:600}
+.pg{margin-top:12px}
+.pgh{font-size:12px;color:var(--mute);margin-bottom:6px}
+.pills{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.pl{min-height:46px;border:1px solid var(--bd);border-radius:10px;background:var(--card);display:grid;gap:4px;justify-items:center;align-content:center;padding:5px 2px;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--ink)}
+.pl:hover{border-color:var(--mc)}
+.pl.on{background:var(--mc);border-color:var(--mc);color:#fff}
+.pl.match{box-shadow:0 0 0 2px var(--hi)}
+.pl.sel{outline:2px solid var(--ink);outline-offset:1px}
+.pl .dt{display:flex;gap:2px;height:6px;align-items:center}
+.pl .dt i{width:6px;height:6px;border-radius:50%}
+.pl.on .dt i{box-shadow:0 0 0 1px #fff}
+.pl .dt b{font-size:9px;line-height:1}
+.wl{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.wl li{display:flex;align-items:center;gap:8px;font-size:14px;padding:6px 10px;border-radius:10px;background:var(--tile)}
+.wl i{width:10px;height:10px;border-radius:50%;flex:none}
+.wl .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wl small{color:var(--t);font-weight:600}
+.wl .r{margin-left:auto;color:var(--mute);font-size:13px;text-align:right}
 .chip.mine{box-shadow:0 0 0 2px var(--card),0 0 0 3.5px var(--ink)}
 .more{font-size:11px;color:var(--mute);padding:0 3px;white-space:nowrap}
 .tl:hover{transform:translateY(-2px)}
@@ -238,8 +256,8 @@ const DAYF=['วันจันทร์','วันอังคาร','วั�
 const DAYS=['จ.','อ.','พ.','พฤ.','ศ.','ส.','อา.'];
 const MONF=['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
 const MON=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
-// ช่องละครึ่งชั่วโมง: 09:00, 09:30, ... 23:30 (ช่องสุดท้ายจบ 00:00)
-const START=9,END=24,STEP=0.5;
+// ช่องละครึ่งชั่วโมง: 10:00, 10:30, ... 24:00
+const START=10,END=24.5,STEP=0.5; // ช่องสุดท้าย 24:00–24:30
 const HOURS=Array.from({length:(END-START)/STEP},(_,i)=>START+i*STEP);
 // ข้อมูลเก่าเก็บเป็นรายชั่วโมง (field "slots") แปลงเป็นครึ่งชั่วโมง 2 ช่อง
 function fromHourly(o){const r={};if(o&&typeof o==='object')for(const [k,v] of Object.entries(o))if(Array.isArray(v))r[k]=[...new Set(v.flatMap(h=>[+h,+h+0.5]))].sort((a,b)=>a-b);return r}
@@ -278,7 +296,7 @@ function cleanSessions(o){
   for(const [k,v] of Object.entries(o)){
     if(!v||typeof v!=='object'||typeof v.dk!=='string'||!/^\d{4}-\d\d-\d\d$/.test(v.dk))continue;
     const s=+v.s,e=+v.e,cap=Math.floor(+v.cap);
-    if(!(s>=0&&e>s&&e<=24))continue;
+    if(!(s>=0&&e>s&&e<=25))continue;
     r[String(k).slice(0,40)]={title:String(v.title||'รอบนัด').slice(0,60),dk:v.dk,s,e,place:String(v.place||'').slice(0,60),cap:cap>0?Math.min(cap,500):0,note:String(v.note||'').slice(0,200)};
   }
   return r;
@@ -297,7 +315,7 @@ function buildSessions(){
   return out.sort((a,b)=>a.dk.localeCompare(b.dk)||a.s-b.s);
 }
 function isPast(s){const t=key(now),n=new Date();return s.dk<t||(s.dk===t&&s.s<=n.getHours()+n.getMinutes()/60)}
-const hhmm=h=>pad(Math.floor(h)%24)+':'+(h%1?'30':'00');
+const hhmm=h=>pad(Math.floor(h))+':'+(h%1?'30':'00'); // 24 แสดงเป็น 24:00
 let db=null,user=null,ref=null,dirty=false,saving=false,timer=null;
 
 function everyone(){const a={...people};a[myKey()]={role:me.role,nick:me.nick,slots:me.slots,sessions:me.sessions,booked:me.booked};return a}
@@ -353,20 +371,22 @@ function renderCal(){
 function renderDay(){
   const d=parse(selDay),i=(d.getDay()+6)%7;
   const mine=me.slots[selDay]||[];
-  let h=`<div class="dayh"><div><h2>${DAYF[i]} ${d.getDate()} ${MON[d.getMonth()]}</h2></div></div>${sessHTML()}<h3 class="lab">เวลาว่าง (ช่องละครึ่งชั่วโมง)</h3><p class="sub" style="font-size:13px;margin:0 0 10px">กด “ว่าง” ในช่วงที่คุณว่าง · แตะแถวเพื่อดูรายชื่อ</p><ul class="hours">`;
-  for(const hr of HOURS){
-    const f=freeAt(selDay,hr),on=mine.includes(hr),m=f.t.length&&f.s.length;
-    const list=[...f.t,...f.s].map(([id,p])=>`<span class="nm-s" style="color:${p.role==='teacher'?'var(--t)':`color-mix(in srgb,${colOf(id,p.role)} 70%,#000)`}">${esc(nameOf(id,p)+(id===(me.id||'me')?' (คุณ)':''))}</span>`);
-    h+=`<li><div class="hr${m?' match':''}" data-h="${hr}" role="button" tabindex="0" aria-expanded="${openHour===hr}">
-      <span class="tm">${hhmm(hr)}</span>
-      <span style="display:grid;gap:2px"><span class="cn">${filter!=='student'?`<span class="a">ครู ${f.t.length}</span>`:''}${filter!=='teacher'?`<span class="b">นักเรียน ${f.s.length}</span>`:''}</span><span class="who">${list.length?list.join(', '):'ยังไม่มีใครว่าง'}</span></span>
-      <button class="tg${on?' on':''}" data-t="${hr}" aria-pressed="${on}">${on?'✓ ว่าง':'ว่าง'}</button></div>`;
-    if(openHour===hr&&list.length){
-      h+=`<ul class="ppl" style="padding:10px 12px 4px">${f.t.map(([id,p])=>`<li><i style="background:var(--t)"></i>${esc(nameOf(id,p))} · ครู</li>`).join('')}${f.s.map(([id,p])=>`<li><i style="background:${colOf(id,p.role)}"></i>${esc(nameOf(id,p))} · นักเรียน</li>`).join('')}</ul>`;
-    }
-    h+='</li>';
+  const mc=colOf(myKey(),me.role);
+  let h=`<div class="dayh"><div><h2>${DAYF[i]} ${d.getDate()} ${MON[d.getMonth()]}</h2></div></div>${sessHTML()}<h3 class="lab">เวลาว่างของฉัน</h3><p class="sub" style="font-size:13px;margin:0">แตะช่วงเวลาที่คุณว่าง แตะอีกครั้งเพื่อยกเลิก · จุดสีคือคนอื่นที่ว่าง</p>`;
+  const GROUPS=[['เช้า',x=>x<12],['บ่าย',x=>x>=12&&x<17],['เย็น',x=>x>=17]];
+  for(const [gname,fn] of GROUPS){
+    const hs=HOURS.filter(fn);if(!hs.length)continue;
+    h+=`<div class="pg"><div class="pgh">${gname}</div><div class="pills">`+hs.map(hr=>{
+      const f=freeAt(selDay,hr),on=mine.includes(hr),m=f.t.length&&f.s.length;
+      const others=[...f.t,...f.s].filter(([id])=>id!==myKey());
+      const dots=others.slice(0,5).map(([id,p])=>`<i style="background:${colOf(id,p.role)}"></i>`).join('')+(others.length>5?`<b>+${others.length-5}</b>`:'');
+      const tip=others.length?others.map(([id,p])=>nameOf(id,p)).join(', '):'ยังไม่มีคนอื่นว่าง';
+      return `<button class="pl${on?' on':''}${m?' match':''}${openHour===hr?' sel':''}" style="--mc:${mc}" data-t="${hr}" aria-pressed="${on}" title="${esc(tip)}" aria-label="${hhmm(hr)} ${on?'คุณว่าง':''} ${esc(tip)}"><span>${hhmm(hr)}</span><span class="dt">${dots}</span></button>`;
+    }).join('')+'</div></div>';
   }
-  h+=`</ul><div class="tools"><button class="lnk" id="allDay">ว่างทั้งวัน</button><button class="lnk" id="school">ว่างเฉพาะหลังเลิกเรียน (15:00–18:00)</button><button class="lnk" id="clr" style="color:var(--mute)">ล้างของฉันวันนี้</button></div>`;
+  h+=`<div class="tools"><button class="lnk" id="allDay">ว่างทั้งวัน</button><button class="lnk" id="school">ว่างเฉพาะหลังเลิกเรียน (15:00–18:00)</button><button class="lnk" id="clr" style="color:var(--mute)">ล้างของฉันวันนี้</button></div>`;
+  const ps=dayPeople(selDay);
+  h+=`<h3 class="lab">ใครว่างวันนี้</h3>`+(ps.length?`<ul class="wl">${ps.map(p=>`<li><i style="background:${colOf(p.id,p.role)}"></i><span class="n">${esc(p.name)}${p.mine?' (คุณ)':''}${p.role==='teacher'?' <small>ครู</small>':''}</span><span class="r">${esc(p.range)}</span></li>`).join('')}</ul>`:`<p class="muted" style="font-size:13px;margin:0">ยังไม่มีใครลงเวลาวันนี้</p>`);
   $('day').innerHTML=h;
 }
 
